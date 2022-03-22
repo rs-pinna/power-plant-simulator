@@ -220,9 +220,9 @@ class reactor:
         self.canvas.itemconfig(self.text_steamfr, fill='white', justify=CENTER, text='Steam generator\n%.0f kg/s\n%.0f bar' %(self.steamfr, self.secondaryPress) )
         self.canvas.itemconfig(self.text_wastepwr, fill='white', justify=CENTER, text='Cooling tower\n%.0f MWt\n%.1f C' %(self.refrigeration, self.reservoirTemp-273.15) )
         self.canvas.itemconfig(self.text_electpwr, fill='white', justify=CENTER, text='Electrical power: %.0f MWe\nElectrical output: %.1f MWh\nEfficiency: %.1f %%' %(self.epwr,self.energy/3600,100*self.energy/self.usedenergy) )
-        self.gauge_pwr.set_value((self.pwr//10)*10, 0)
-        self.gauge_k.set_value(self.k+0.002, self.ktarget)
-        self.gauge_coreT.set_value(self.coreTemp-273.15, 0)
+        self.gauge_pwr.set_value((self.pwr//10)*10)
+        self.gauge_k.set_value(self.k+0.002)
+        self.gauge_coreT.set_value(self.coreTemp-273.15)
         self.canvas.itemconfig(self.text_loop, fill='black', justify=CENTER, text='COOLANT LINE\nPrimary   Secondary')
         
     def reaction(self):
