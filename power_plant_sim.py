@@ -145,8 +145,8 @@ class reactor:
         self.secondaryTemp = 293.15 # kelvin
         self.primarywfr = 1   # max water flow rate, kg/s
         self.secondarywfr = 1   #max water flow rate, kg/s
-        self.maxprimarywfr = 100e3   # max water flow rate, kg/s
-        self.maxsecondarywfr = 100e3   #max water flow rate, kg/s
+        self.maxprimarywfr = 10e3   # max water flow rate, kg/s
+        self.maxsecondarywfr = 10e3   #max water flow rate, kg/s
         self.coolantmass = 5e5  #kg
         self.steamfr = 0        # steam flow rate kg/s
         self.maxsteamfr = 100       # max steam flow rate kg/s
