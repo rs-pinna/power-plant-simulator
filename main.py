@@ -1,21 +1,28 @@
 # -*- coding: utf-8 -*-
+"""
+Program to simulate nuclear reactor with a GUI
+Roberto S. Pinna 2020
+"""
 
-from tkinter import Tk, Canvas
+#%% import
 import power_plant_sim as pwr
+import constant as constant
 
-"""
-root = Tk()
-root.title = "Reactor"
-root.resizable(0,0)
-root.wm_attributes("-topmost", 1)
+phcost = constant.phys_const()       # inizializzo la classe di costanti fisiche
+plantcost = constant.plant_specs()       # inizializzo la classe di costanti fisiche
+init_state = constant.initial_state()
 
-
-bg='#5F9EA0'
-canvas = Canvas(root, width=1400, height=800, bd=0, highlightthickness=0, bg=bg)
-canvas.pack()
-"""
-
+#%% simulator
 if __name__ == "__main__":
     reactor = pwr.reactor()
     reactor.update()
     reactor.root.mainloop()
+
+#%% test
+print(phcost.T0)
+print(plantcost.coolantmass)
+print(init_state.coreTemp)
+
+# %%
+
+# %%

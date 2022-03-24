@@ -10,18 +10,18 @@ import numpy as np
 
 class reactor(object):
     def __init__(self):
+        #### CANVAS
         self.root = Tk()  
         self.autorod=True
         self.imgpx = 5
-        self.imgpy = 50
-        
-        #### CANVAS
+        self.imgpy = 50      
         self.root.title = "Reactor"
         self.root.resizable(0,0)
         self.root.wm_attributes("-topmost", 1)
         self.canvas = Canvas(self.root, width=1400, height=800, bd=0, highlightthickness=0, bg='#5F9EA0')
         self.canvas.pack()
 
+        #### SIMULATION RESET
         self.init_variables__()
 
         #### CLOCK
@@ -119,18 +119,18 @@ class reactor(object):
         
     def init_variables__(self):
         # variables
-        self.seconds = 0
-        self.dt = 0.1
+        self.seconds = 0    # timestamp [s]
+        self.dt = 0.1       # granularity in seconds
         self.vect = 0 # %
-        self.privect = 1 # %
-        self.secvect = 1 # %
-        self.pwr = 1    # MWt
-        self.k = 0      # reaction K
+        self.privect = 1 # primary coolant vector [%]
+        self.secvect = 1 # secondary coolant vector [%]
+        self.pwr = 1    # core thermal power [MWt]
+        self.k = 0      # reaction criticality coeff
         self.ktarget = 0.99
         self.maxpwr = 4000      # MWt
         self.coreTemp = 293.15 # kelvin
-        self.epwr = 0    # MWe
-        self.coremass = 1e6   #kg
+        self.epwr = 0    # electrical power output [MWe]
+        self.coremass = 1e6   # core mass solid+water [kg]
         self.totenergy=4000*3600*0.5   # total fuel energy MWh
         self.usedenergy = 1
         
