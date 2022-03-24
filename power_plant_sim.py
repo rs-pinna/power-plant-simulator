@@ -1,111 +1,106 @@
 # -*- coding: utf-8 -*-
 """
-Spyder Editor
+Program to simulate nuclear reactor with a GUI
+Roberto S. Pinna 2020
 """
 
-from tkinter import *
+from tkinter import Tk, Canvas, Button, Scale, PhotoImage, NW, CENTER
 import tk_tools
-import random
-import time
 import numpy as np
 
-
-root = Tk()
-root.title = "Reactor"
-root.resizable(0,0)
-root.wm_attributes("-topmost", 1)
-
-bg='#5F9EA0'
-canvas = Canvas(root, width=1400, height=800, bd=0, highlightthickness=0, bg=bg)
-canvas.pack()
-
-
-class reactor:
-    def __init__(self, canvas):
-        self.canvas = canvas
-        self.root = root
+class reactor(object):
+    def __init__(self):
+        self.root = Tk()  
         self.autorod=True
         self.imgpx = 5
         self.imgpy = 50
-        self.init_variables__()
         
+        #### CANVAS
+        self.root.title = "Reactor"
+        self.root.resizable(0,0)
+        self.root.wm_attributes("-topmost", 1)
+        self.canvas = Canvas(self.root, width=1400, height=800, bd=0, highlightthickness=0, bg='#5F9EA0')
+        self.canvas.pack()
+
+        self.init_variables__()
+
         #### CLOCK
-        self.clock = tk_tools.SevenSegmentDigits(root, digits=6, height=40, digit_color='red', background='black')
-        self.window0 = canvas.create_window(20, 570, anchor='nw', window=self.clock)
+        self.clock = tk_tools.SevenSegmentDigits(self.root, digits=6, height=40, digit_color='red', background='black')
+        self.window0 = self.canvas.create_window(20, 570, anchor='nw', window=self.clock)
         self.clock.set_value('000000')
         
         #### BUTTONS
         # increase rod pos button
-        button_rodinc = Button(root, text = "Pwr +1%", command=self.increase_pwr, anchor = NW)
+        button_rodinc = Button(self.root, text = "Pwr +1%", command=self.increase_pwr, anchor = NW)
         button_rodinc.configure(width = 10, activebackground = "blue")
-        self.window1 = canvas.create_window(10, 640, anchor='nw', window=button_rodinc)
+        self.window1 = self.canvas.create_window(10, 640, anchor='nw', window=button_rodinc)
         
         # decrease rod pos button
-        button_roddec = Button(root, text = "Pwr -1%", command=self.decrease_pwr, anchor = NW)
+        button_roddec = Button(self.root, text = "Pwr -1%", command=self.decrease_pwr, anchor = NW)
         button_roddec.configure(width = 10, background='red', activebackground = "blue")
-        self.window1 = canvas.create_window(10, 670, anchor='nw', window=button_roddec)
+        self.window1 = self.canvas.create_window(10, 670, anchor='nw', window=button_roddec)
         
         # increase rod pos button fine
-        button_rodincf = Button(root, text = "Pwr +0.1%", command=self.increase_pwr_fine, anchor = NW)
+        button_rodincf = Button(self.root, text = "Pwr +0.1%", command=self.increase_pwr_fine, anchor = NW)
         button_rodinc.configure(width = 10, activebackground = "blue")
-        self.window1 = canvas.create_window(110, 640, anchor='nw', window=button_rodincf)
+        self.window1 = self.canvas.create_window(110, 640, anchor='nw', window=button_rodincf)
         
         # decrease rod pos button fine
-        button_roddecf = Button(root, text = "Pwr -0.1%", command=self.decrease_pwr_fine, anchor = NW)
+        button_roddecf = Button(self.root, text = "Pwr -0.1%", command=self.decrease_pwr_fine, anchor = NW)
         button_roddec.configure(width = 10, background='red', activebackground = "blue")
-        self.window1 = canvas.create_window(110, 670, anchor='nw', window=button_roddecf)
+        self.window1 = self.canvas.create_window(110, 670, anchor='nw', window=button_roddecf)
         
                 
         # auto pilot rod
-        button_autorod = Button(root, text = "Auto rod: %s" %self.autorod, command=self.auto_rod, anchor = NW)
+        button_autorod = Button(self.root, text = "Auto rod: %s" %self.autorod, command=self.auto_rod, anchor = NW)
         button_autorod.configure(width = 10, background='gray', activebackground = "blue")
-        self.window1 = canvas.create_window(10, 700, anchor='nw', window=button_autorod)
+        self.window1 = self.canvas.create_window(10, 700, anchor='nw', window=button_autorod)
         
          # scram button
-        button_scram = Button(root, text = "SCRAM", command=self.scram_, anchor = NW)
+        button_scram = Button(self.root, text = "SCRAM", command=self.scram_, anchor = NW)
         button_scram.configure(width = 10, background='gray', activebackground = "blue")
-        self.window1 = canvas.create_window(10, 750, anchor='nw', window=button_scram)
+        self.window1 = self.canvas.create_window(10, 750, anchor='nw', window=button_scram)
         
         # reset button
-        button_quit = Button(root, text = "Reset", command=self.reset_, anchor = NW)
+        button_quit = Button(self.root, text = "Reset", command=self.reset_, anchor = NW)
         button_quit.configure(width = 10, background='gray', activebackground = "blue")
-        self.window1 = canvas.create_window(110, 750, anchor='nw', window=button_quit)
+        self.window1 = self.canvas.create_window(110, 750, anchor='nw', window=button_quit)
         
         ##### SLIDERS
         #Primary slider
-        self.prim_slider = Scale(root, from_=self.maxprimarywfr, to=0)
+        self.prim_slider = Scale(self.root, from_=self.maxprimarywfr, to=0)
         self.prim_slider.set(0)
-        self.window2 = canvas.create_window(210, 600, anchor='nw', window=self.prim_slider)
+        self.window2 = self.canvas.create_window(210, 600, anchor='nw', window=self.prim_slider)
         
         #Primary slider
-        self.sec_slider = Scale(root, from_=self.maxsecondarywfr, to=0)
+        self.sec_slider = Scale(self.root, from_=self.maxsecondarywfr, to=0)
         self.sec_slider.set(0)
-        self.window2 = canvas.create_window(270, 600, anchor='nw', window=self.sec_slider)
+        self.window2 = self.canvas.create_window(270, 600, anchor='nw', window=self.sec_slider)
         
         #### GAUGES
-        self.backgr_low = canvas.create_rectangle(1905, 450, 0, 0, fill='grey')
+        self.backgr_low = self.canvas.create_rectangle(1905, 450, 0, 0, fill='grey')
         self.canvas.move(self.backgr_low, 0, 550)
         
         self.gauge_pwr = tk_tools.Gauge(self.root, min_value=0.0, max_value=self.maxpwr*1.5 , width=240, height=110,  
         label='Reactor PWR', unit=' MWt', divisions=11, yellow=60, red=80, yellow_low=0, red_low=10, bg='lightgrey')
-        self.window3 = canvas.create_window(350, 560, anchor='nw', window=self.gauge_pwr)
+        self.window3 = self.canvas.create_window(350, 560, anchor='nw', window=self.gauge_pwr)
         
         self.gauge_k = tk_tools.Gauge(self.root, min_value=0.900, max_value=1.1 , width=240, height=110,  
         label='Reactivity', unit='', divisions=11, yellow=60, red=80, yellow_low=40, red_low=20, bg='lightgrey')
-        self.window3 = canvas.create_window(350, 680, anchor='nw', window=self.gauge_k)
+        self.window3 = self.canvas.create_window(350, 680, anchor='nw', window=self.gauge_k)
         
         self.gauge_coreT = tk_tools.Gauge(self.root, min_value=0, max_value=800 , width=240, height=110,  
         label='Core T', unit=' C', divisions=11, yellow=60, red=80, yellow_low=0, red_low=10, bg='lightgrey')
-        self.window3 = canvas.create_window(600, 560, anchor='nw', window=self.gauge_coreT)
+        self.window3 = self.canvas.create_window(600, 560, anchor='nw', window=self.gauge_coreT)
         #### LEDS
         
         
         ##### CIRCUIT SCHEMATIC
-        root.img = self.img = PhotoImage(file=r"system2.gif") # to prevent the image garbage collected.
-        self.reacpng= canvas.create_image(self.imgpx, self.imgpy, image=self.img, anchor='nw')
+        self.root.img = self.img = PhotoImage(file=r"img/system2.gif") # to prevent the image garbage collected.
+        self.reacpng = self.canvas.create_image(self.imgpx, self.imgpy, image=self.img, anchor='nw')
         
         # control rod
-        self.rod1 = canvas.create_rectangle(5, 100, 1, 1, fill='grey')
+        self.rod1 = self.canvas.create_rectangle(5, 100, 1, 1, fill='grey')
         self.canvas.move(self.rod1, self.imgpx+84, self.imgpy+228)
         
         
@@ -279,9 +274,9 @@ class reactor:
     
     def auto_rod(self):
         self.autorod = not self.autorod
-        button_autorod = Button(root, text = "Auto rod: %s" %self.autorod, command=self.auto_rod, anchor = NW)
+        button_autorod = Button(self.root, text = "Auto rod: %s" %self.autorod, command=self.auto_rod, anchor = NW)
         button_autorod.configure(width = 10, background='gray', activebackground = "blue")
-        self.window2 = canvas.create_window(10, 700, anchor='nw', window=button_autorod)
+        self.window2 = self.canvas.create_window(10, 700, anchor='nw', window=button_autorod)
         
     def scram_(self):
         self.canvas.move(self.rod1, 0, self.vect)
@@ -302,10 +297,3 @@ class reactor:
         self.reaction()
         self.update_data()
         self.canvas.after(int( self.dt*1000 ), self.update)
-
-
-
-
-reactor = reactor(canvas)
-reactor.update()
-root.mainloop()
