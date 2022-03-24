@@ -1,3 +1,4 @@
 # git ignore
-/__py_cache__/
+/__py_cache__/*
+*.pyc
 
