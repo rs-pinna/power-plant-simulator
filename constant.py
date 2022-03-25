@@ -5,6 +5,8 @@ class phys_const():
     def __init__(self):
         self.T0 = 273.15        # Kelvin
         self.calory = 4186e-6       # Water thermal capacity [MJ]
+        self.steamMinT= 453.15      # min temp to produce steam (180C) [K]
+        self.vapheat = 2.272        # water vaporization heat [Mj/kg]
 
 
 #### operative condition

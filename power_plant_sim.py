@@ -7,9 +7,33 @@ Roberto S. Pinna 2020
 from tkinter import Tk, Canvas, Button, Scale, PhotoImage, NW, CENTER
 import tk_tools
 import numpy as np
+import constant as constant
 
 class reactor(object):
     def __init__(self):
+        self.phcost = constant.phys_const()       # inizializzo la classe di costanti fisiche
+        self.plantcost = constant.plant_specs()       # inizializzo la classe plant specific
+        self.init_state = constant.initial_state()   # inizializzo la classe di stato iniziale
+        
+        #### variables
+        #### STATIC  to-do:eliminare
+        self.dt = self.plantcost.dt       # granularity in seconds
+        self.coolantmass = self.plantcost.coolantmass  #kg
+        self.maxprimarywfr = self.plantcost.maxprimarywfr   # max water flow rate, kg/s
+        self.maxsecondarywfr = self.plantcost.maxsecondarywfr   #max water flow rate, kg/s
+        self.reservoirMass = self.plantcost.reservoirMass
+        self.maxsteamfr = self.plantcost.maxsteamfr       # max steam flow rate kg/s
+        self.coremass = self.plantcost.coremass   # core mass solid+water [kg]
+        self.totenergy=self.plantcost.totenergy   # total fuel energy MWh
+        self.maxpwr = self.plantcost.maxpwr      # MWt
+        
+        ## DYNAMIC   todo: rifattorizzare
+        self.init_variables__()                     #### SIMULATION RESET
+        
+        #### GUI
+        self.init_gui__()
+
+    def init_gui__(self):
         #### CANVAS
         self.root = Tk()  
         self.autorod=True
@@ -19,11 +43,7 @@ class reactor(object):
         self.root.resizable(0,0)
         self.root.wm_attributes("-topmost", 1)
         self.canvas = Canvas(self.root, width=1400, height=800, bd=0, highlightthickness=0, bg='#5F9EA0')
-        self.canvas.pack()
-
-        #### SIMULATION RESET
-        self.init_variables__()
-
+        self.canvas.pack()        
         #### CLOCK
         self.clock = tk_tools.SevenSegmentDigits(self.root, digits=6, height=40, digit_color='red', background='black')
         self.window0 = self.canvas.create_window(20, 570, anchor='nw', window=self.clock)
@@ -56,7 +76,7 @@ class reactor(object):
         button_autorod.configure(width = 10, background='gray', activebackground = "blue")
         self.window1 = self.canvas.create_window(10, 700, anchor='nw', window=button_autorod)
         
-         # scram button
+        # scram button
         button_scram = Button(self.root, text = "SCRAM", command=self.scram_, anchor = NW)
         button_scram.configure(width = 10, background='gray', activebackground = "blue")
         self.window1 = self.canvas.create_window(10, 750, anchor='nw', window=button_scram)
@@ -92,6 +112,7 @@ class reactor(object):
         self.gauge_coreT = tk_tools.Gauge(self.root, min_value=0, max_value=800 , width=240, height=110,  
         label='Core T', unit=' C', divisions=11, yellow=60, red=80, yellow_low=0, red_low=10, bg='lightgrey')
         self.window3 = self.canvas.create_window(600, 560, anchor='nw', window=self.gauge_coreT)
+        
         #### LEDS
         
         
@@ -115,41 +136,29 @@ class reactor(object):
         self.text_wastepwr = self.canvas.create_text(self.imgpx+1210, self.imgpy+350, anchor='nw')
         self.text_electpwr = self.canvas.create_text(self.imgpx+1210, self.imgpy+0, anchor='nw')
         self.text_loop = self.canvas.create_text(210, 560, anchor='nw')    
-        
-        
+             
     def init_variables__(self):
         # variables
         self.seconds = 0    # timestamp [s]
-        self.dt = 0.1       # granularity in seconds
         self.vect = 0 # %
         self.privect = 1 # primary coolant vector [%]
         self.secvect = 1 # secondary coolant vector [%]
         self.pwr = 1    # core thermal power [MWt]
         self.k = 0      # reaction criticality coeff
         self.ktarget = 0.99
-        self.maxpwr = 4000      # MWt
-        self.coreTemp = 293.15 # kelvin
+        self.coreTemp = self.init_state.coreTemp # kelvin
         self.epwr = 0    # electrical power output [MWe]
-        self.coremass = 1e6   # core mass solid+water [kg]
-        self.totenergy=4000*3600*0.5   # total fuel energy MWh
         self.usedenergy = 1
-        
-        self.primaryTemp = 293.15 # kelvin
+        self.primaryTemp = self.init_state.primaryTemp # kelvin
         self.primaryPress = 1   # bar
         self.secondaryPress = 1   # bar
         self.secondaryTemp = 293.15 # kelvin
         self.primarywfr = 1   # max water flow rate, kg/s
         self.secondarywfr = 1   #max water flow rate, kg/s
-        self.maxprimarywfr = 10e3   # max water flow rate, kg/s
-        self.maxsecondarywfr = 10e3   #max water flow rate, kg/s
-        self.coolantmass = 5e5  #kg
-        self.steamfr = 0        # steam flow rate kg/s
-        self.maxsteamfr = 100       # max steam flow rate kg/s
-        
+        self.steamfr = 0        # steam flow rate kg/s    
         self.reservoirTemp = 293.15
-        self.reservoirMass = 1e8
         self.energy = 0
-        #self.autorod=False
+        #self.autorod=False  
         
     def increase_pwr(self):
         self.ktarget += 0.01
@@ -246,13 +255,15 @@ class reactor(object):
         
         if self.coreTemp < 273.15:
             self.coreTemp = 273.15
-        #if self.coreTemp > 1173:
-         #   self.scram_()
+
             
         if self.primaryTemp < 273.15:
             self.primaryTemp = 273.15
-        #if self.primaryTemp > 873:
-         #   self.scram_()
+        
+        #### Safety system
+        if (self.primaryTemp > 873 or self.coreTemp > 1173):
+            self.scram_()
+        ####
             
         if self.secondaryTemp < 273.15:
             self.secondaryTemp = 273.15
@@ -261,7 +272,7 @@ class reactor(object):
         else:
             self.steamfr = 0
         
-        #Calcolo potenza elettrica
+        #Calcolo potenza elettrica (efficienza di conversione energia del vapore = 1)
         self.epwr = self.steamfr*2.272
         self.energy += self.epwr*self.dt
 

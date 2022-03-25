@@ -10,7 +10,7 @@ import constant as constant
 
 phcost = constant.phys_const()       # inizializzo la classe di costanti fisiche
 plantcost = constant.plant_specs()       # inizializzo la classe di costanti fisiche
-init_state = constant.initial_state()
+init_state = constant.initial_state()   # inizializzo la classe di stato iniziale
 
 #%% simulator
 if __name__ == "__main__":
