@@ -7,7 +7,7 @@ Roberto S. Pinna 2020
 from tkinter import Tk, Canvas, Button, Scale, PhotoImage, NW, CENTER
 import tk_tools
 import numpy as np
-import constant as constant
+import src.constant as constant
 
 class reactor(object):
     def __init__(self):
