@@ -3,8 +3,7 @@ import numpy as np
 from controls import *
 
 
-def Reaction(self):
-
+def Core(self):
     ############
     # CORE
     self.burnup = self.usedenergy / self.totenergy
@@ -15,18 +14,20 @@ def Reaction(self):
         * (1 - 0.5 * self.burnup)  # burnup effect
         * (1 - self.poison)  # poisoning effect
     )
-    self.k = np.amax([0, self.k])
-    self.pwr = (
-        0.004
-        + (self.pwr - 0.05 * self.maxpwr * self.burnup) * np.exp(0.98 * (self.k - 1))
-        + 0.05 * self.maxpwr * self.burnup
-    )  # core power MW
+    self.k = np.amax([0.5, self.k])
+    self.pwr = (self.pwr - 0.05 * self.maxpwr * self.burnup) * np.exp(
+        0.98 * (self.k - 1)
+    ) + 0.05 * self.maxpwr * self.burnup  # core power MW
+    self.pwr = np.amax([1, self.pwr])
     self.coreTemp += (self.pwr * self.dt + self.primarycooling * self.dt) / (
         self.coreThCap * self.coremass
     )
     self.usedenergy += self.pwr * self.dt
 
     #######
+
+
+def PrimaryLoop(self):
     # PRIMARY COOLING
     self.primarywfr = self.prim_slider.get()  # primary cooling kg/s
 
@@ -39,6 +40,8 @@ def Reaction(self):
     ) / (self.calory * self.coolantmass)
     self.primaryPress = np.amin([1e6, np.exp((self.primaryTemp / self.T0) ** 2) - 3])
 
+
+def SecondaryLoop(self):
     ############
     # SECONDARY COOLING
     self.secondarywfr = self.sec_slider.get()  # secondary cooling kg/s
@@ -50,45 +53,48 @@ def Reaction(self):
         (-self.secondarycooling - self.steamfr * self.vapheat + self.refrigeration)
         * self.dt
     ) / (self.calory * self.coolantmass)
-    # self.secondaryPress = np.amin([1e6, 50 * np.exp((self.steamfr / 1500) ** 2) - 50])
+    self.secondaryPress = np.amin([1e6, 50 * np.exp((self.steamfr / 1500) ** 2) - 50])
 
+
+def SteamGenerator(self):
+    _t = [273.0, 373.0, 473.0, 573.0, 2000]
+    _f = [0.0, 0.05, 0.25, 0.5, 1.0]
+    self.vap_rate = np.interp(self.secondaryTemp, _t, _f)
+    self.steamfr = np.amax(
+        [
+            0.0,
+            self.vap_rate * (-self.secondarycooling) / (self.vapheat),
+        ]
+    )  # steam flow rate [kg/s]
+
+    self.exhaust_temp = self.secondaryTemp
+    # (self.secondaryTemp - (self.secondaryTemp - self.reservoirTemp) * self.vap_rate)
+
+
+def HeatWell(self):
     ########
     # WASTE HEAT
-    self.refrigeration = (
-        self.secondarywfr * (self.reservoirTemp - self.secondaryTemp) * self.calory
-    )  # waste heat [MW]
+    max_refrigeration = (
+        self.steamfr * (self.reservoirTemp - self.exhaust_temp) * self.calory
+    )  # waste heat max absorption [MW]
+
+    self.refrigeration = np.amax(
+        [((1 - self.vap_rate) * self.secondarycooling), max_refrigeration]
+    )
     self.reservoirTemp += (-self.refrigeration * self.dt) / (
         self.calory * self.reservoirMass
     ) + 0.001 * (1 - self.reservoirTemp / self.T0)
 
-    # steam generation
-    # self.steamfr = 0
-    """
-    self.steamfr = np.amax(
-        [
-            0.0,
-            (self.secondaryTemp - 373.15)
-            * (self.calory * self.coolantmass)
-            / (self.vapheat)
-            / self.dt,
-        ]
-    )
-    """
 
-    if self.secondaryTemp > 453.15:
-        self.steamfr = (
-            (self.secondaryTemp - 453.15)
-            * (self.calory * self.coolantmass)
-            / (self.vapheat)
-            / self.dt
-        )  # kg/s
-    else:
-        self.steamfr = 0
-
+def TurbineGenerator(self):
     # Calcolo potenza elettrica (efficienza di conversione energia del vapore = 1)
     self.epwr = self.steamfr * self.vapheat
     self.energy += self.epwr * self.dt
+    self.d_eta_el = 100 * self.epwr / (self.epwr + (-self.refrigeration) + 1e-12)
+    self.eta_el = 100 * self.energy / self.usedenergy
 
+
+def Safeguards(self):
     ##### SAFEGUARDS
     self.coreTemp = np.clip(self.coreTemp, self.T0, self.coremeltingpoint)
     if self.coreTemp >= self.coremeltingpoint:
@@ -100,7 +106,13 @@ def Reaction(self):
         or self.coreTemp > 0.5 * self.coremeltingpoint
     ):
         Scram_(self)
-    ####
 
-    #### automatic rod control update
-    Autorod(self)
+
+def Reaction(self):
+    Core(self)
+    PrimaryLoop(self)
+    SecondaryLoop(self)
+    SteamGenerator(self)
+    HeatWell(self)
+    TurbineGenerator(self)
+    Safeguards(self)

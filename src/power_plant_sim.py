@@ -299,8 +299,8 @@ class reactor(object):
             self.text_electpwr,
             fill="white",
             justify=CENTER,
-            text="Electrical power: %.0f MWe\nElectrical output: %.1f MWh\nEfficiency: %.1f %%"
-            % (self.epwr, self.energy / 3600, 100 * self.energy / self.usedenergy),
+            text="Electrical power: %.0f MWe\nElectrical output: %.3f MWh\nEfficiency: %.3f %%\nAvg Efficiency: %.3f %%"
+            % (self.epwr, self.energy / 3600, self.d_eta_el, self.eta_el),
         )
         self.gauge_pwr.set_value((self.pwr // 10) * 10)
         self.gauge_k.set_value(self.k + 0.002)
@@ -327,6 +327,7 @@ class reactor(object):
 
     def update(self):
         self.seconds += self.dt
-        Reaction(self)
+        Reaction(self)  # calculate the system status
+        Autorod(self)  # automatic rod control update
         self.update_gui()
         self.canvas.after(int(self.dt * 1000), self.update)

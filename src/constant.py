@@ -9,7 +9,7 @@ class phys_const:
         self.steamMinT = 453.15  # min temp to produce steam (180C) [K]
         self.vapheat = 2.272  # water vaporization heat [MJ/kg]
         self.coreThCap = 0.502e-3  # core thermal capacity [MJ/kg/K]
-        self.coremeltingpoint = 2000  # core melting point [K]
+        self.coremeltingpoint = 2500  # core melting point [K]
 
 
 #### operative condition
@@ -43,6 +43,7 @@ class initial_state:
         self.primaryPress = 1.0  # bar
         self.secondaryPress = 1.0  # bar
         self.secondaryTemp = 293.15  # kelvin
+        self.exhaust_temp = 293.15   # kelvin
         self.primarywfr = 1.0  # max water flow rate, kg/s
         self.primarycooling = 0.0  # MW
         self.secondarywfr = 1.0  # max water flow rate, kg/s
@@ -51,4 +52,5 @@ class initial_state:
         self.reservoirTemp = 293.15
         self.refrigeration = 0.0  # MW
         self.energy = 0.0
+        self.eta_el = 0.
         # self.autorod=False

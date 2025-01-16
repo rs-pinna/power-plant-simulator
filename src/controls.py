@@ -44,16 +44,16 @@ def Autorod(self):
 
 
 def Scram_(self):
-    # self.canvas.move(self.rod1, 0, self.vect)
+    print("SCRAM! SCRAM! SCRAM!")
     self.vect = 0
     self.ktarget = 0.90
     self.autorod = False
-    # self.auto_rod()
     self.prim_slider.set(self.maxprimarywfr)
     self.sec_slider.set(self.maxsecondarywfr)
 
 
 def Reset_(self):
+    print("RESET!")
     self.canvas.move(self.rod1, 0, self.vect)
     constant.initial_state.__init__(self)
     self.update_data()
