@@ -5,9 +5,11 @@
 class phys_const:
     def __init__(self):
         self.T0 = 273.15  # Kelvin
-        self.calory = 4186e-6  # Water thermal capacity [MJ]
+        self.calory = 4.186e-3  # Water thermal capacity [MJ/kg/K]
         self.steamMinT = 453.15  # min temp to produce steam (180C) [K]
-        self.vapheat = 2.272  # water vaporization heat [Mj/kg]
+        self.vapheat = 2.272  # water vaporization heat [MJ/kg]
+        self.coreThCap = 0.502e-3  # core thermal capacity [MJ/kg/K]
+        self.coremeltingpoint = 2000  # core melting point [K]
 
 
 #### operative condition
@@ -39,11 +41,14 @@ class initial_state:
         self.usedenergy = 1.0
         self.primaryTemp = 293.15  # kelvin
         self.primaryPress = 1.0  # bar
-        self.secondaryPress = 1.  # bar
+        self.secondaryPress = 1.0  # bar
         self.secondaryTemp = 293.15  # kelvin
         self.primarywfr = 1.0  # max water flow rate, kg/s
+        self.primarycooling = 0.0  # MW
         self.secondarywfr = 1.0  # max water flow rate, kg/s
+        self.secondarycooling = 0.0  # MW
         self.steamfr = 0.0  # steam flow rate kg/s
         self.reservoirTemp = 293.15
+        self.refrigeration = 0.0  # MW
         self.energy = 0.0
         # self.autorod=False
