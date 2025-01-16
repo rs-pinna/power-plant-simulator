@@ -330,4 +330,4 @@ class reactor(object):
         Reaction(self)  # calculate the system status
         Autorod(self)  # automatic rod control update
         self.update_gui()
-        self.canvas.after(int(self.dt * 1000), self.update)
+        self.canvas.after(int(self.dt * 100), self.update)

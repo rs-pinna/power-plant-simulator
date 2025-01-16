@@ -50,8 +50,7 @@ def SecondaryLoop(self):
     )  # secondary loop cooling power MW
 
     self.secondaryTemp += (
-        (-self.secondarycooling - self.steamfr * self.vapheat + self.refrigeration)
-        * self.dt
+        (-self.secondarycooling - self.epwr + self.refrigeration) * self.dt
     ) / (self.calory * self.coolantmass)
     self.secondaryPress = np.amin([1e6, 50 * np.exp((self.steamfr / 1500) ** 2) - 50])
 
@@ -66,7 +65,7 @@ def SteamGenerator(self):
             self.vap_rate * (-self.secondarycooling) / (self.vapheat),
         ]
     )  # steam flow rate [kg/s]
-
+    self.steam_pwr = self.steamfr * self.vapheat
     self.exhaust_temp = self.secondaryTemp
     # (self.secondaryTemp - (self.secondaryTemp - self.reservoirTemp) * self.vap_rate)
 
@@ -74,21 +73,27 @@ def SteamGenerator(self):
 def HeatWell(self):
     ########
     # WASTE HEAT
+    self.refrigeration = -self.steam_pwr
+    """
+    _t = [273.0, 573.0, 2000]
+    _f = [1.0, 0.8, 1.0]
+    self.heat_dump = np.interp(self.secondaryTemp, _t, _f)
     max_refrigeration = (
         self.steamfr * (self.reservoirTemp - self.exhaust_temp) * self.calory
     )  # waste heat max absorption [MW]
-
     self.refrigeration = np.amax(
         [((1 - self.vap_rate) * self.secondarycooling), max_refrigeration]
     )
+
     self.reservoirTemp += (-self.refrigeration * self.dt) / (
         self.calory * self.reservoirMass
     ) + 0.001 * (1 - self.reservoirTemp / self.T0)
+    """
 
 
 def TurbineGenerator(self):
     # Calcolo potenza elettrica (efficienza di conversione energia del vapore = 1)
-    self.epwr = self.steamfr * self.vapheat
+    self.epwr = self.steamfr * (self.exhaust_temp - self.reservoirTemp) * self.calory
     self.energy += self.epwr * self.dt
     self.d_eta_el = 100 * self.epwr / (self.epwr + (-self.refrigeration) + 1e-12)
     self.eta_el = 100 * self.energy / self.usedenergy
