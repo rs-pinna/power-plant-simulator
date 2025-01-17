@@ -46,7 +46,7 @@ class reactor(object):
         #### BUTTONS
         # increase rod pos button
         button_rodinc = Button(
-            self.root, text="Pwr +1%", command=lambda: Increase_pwr(self), anchor=NW
+            self.root, text="Pwr +1%", command=lambda: Change_k(self, 0.01), anchor=NW
         )
         button_rodinc.configure(width=10, activebackground="blue")
         self.window1 = self.canvas.create_window(
@@ -55,7 +55,7 @@ class reactor(object):
 
         # decrease rod pos button
         button_roddec = Button(
-            self.root, text="Pwr -1%", command=lambda: Decrease_pwr(self), anchor=NW
+            self.root, text="Pwr -1%", command=lambda: Change_k(self, -0.01), anchor=NW
         )
         button_roddec.configure(width=10, background="red", activebackground="blue")
         self.window1 = self.canvas.create_window(
@@ -66,7 +66,7 @@ class reactor(object):
         button_rodincf = Button(
             self.root,
             text="Pwr +0.1%",
-            command=lambda: Increase_pwr_fine(self),
+            command=lambda: Change_k(self, 0.001),
             anchor=NW,
         )
         button_rodinc.configure(width=10, activebackground="blue")
@@ -78,7 +78,7 @@ class reactor(object):
         button_roddecf = Button(
             self.root,
             text="Pwr -0.1%",
-            command=lambda: Decrease_pwr_fine(self),
+            command=lambda: Change_k(self, -0.001),
             anchor=NW,
         )
         button_roddec.configure(width=10, background="red", activebackground="blue")
@@ -325,6 +325,7 @@ class reactor(object):
             10, 700, anchor="nw", window=button_autorod
         )
 
+    #### main iteration of the reactor
     def update(self):
         self.seconds += self.dt
         Reaction(self)  # calculate the system status

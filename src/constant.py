@@ -54,4 +54,5 @@ class initial_state:
         self.refrigeration = 0.0  # MW
         self.energy = 0.0
         self.eta_el = 0.0
+        self.temperature_energy_i = 1.0
         # self.autorod=False

@@ -56,8 +56,8 @@ def SecondaryLoop(self):
 
 
 def SteamGenerator(self):
-    _t = [273.0, 373.0, 473.0, 573.0, 2000]
-    _f = [0.0, 0.05, 0.25, 0.5, 1.0]
+    _t = [273.0, 373.0, 473.0, 573.0, 2000]  # secondary loop temperature
+    _f = [0.0, 0.05, 0.25, 0.5, 1.0]  # steam generation coefficient
     self.vap_rate = np.interp(self.secondaryTemp, _t, _f)
     self.steamfr = np.amax(
         [
@@ -74,21 +74,6 @@ def HeatWell(self):
     ########
     # WASTE HEAT
     self.refrigeration = -self.steam_pwr
-    """
-    _t = [273.0, 573.0, 2000]
-    _f = [1.0, 0.8, 1.0]
-    self.heat_dump = np.interp(self.secondaryTemp, _t, _f)
-    max_refrigeration = (
-        self.steamfr * (self.reservoirTemp - self.exhaust_temp) * self.calory
-    )  # waste heat max absorption [MW]
-    self.refrigeration = np.amax(
-        [((1 - self.vap_rate) * self.secondarycooling), max_refrigeration]
-    )
-
-    self.reservoirTemp += (-self.refrigeration * self.dt) / (
-        self.calory * self.reservoirMass
-    ) + 0.001 * (1 - self.reservoirTemp / self.T0)
-    """
 
 
 def TurbineGenerator(self):
@@ -102,15 +87,37 @@ def TurbineGenerator(self):
 def Safeguards(self):
     ##### SAFEGUARDS
     self.coreTemp = np.clip(self.coreTemp, self.T0, self.coremeltingpoint)
+    ## RESET
     if self.coreTemp >= self.coremeltingpoint:
         print("Core damaged: Melting. Simulation is reset.")
         Reset_(self)
 
+    ## SCRAM
     if (
         self.primaryTemp > 0.5 * self.coremeltingpoint
         or self.coreTemp > 0.5 * self.coremeltingpoint
     ):
         Scram_(self)
+
+    ## CONSERVATION LAW
+    nuclear_energy = self.pwr * self.dt  # source, positive
+    #
+    temperature_energy_f = self.coreThCap * self.coremass * (
+        self.coreTemp
+    ) + self.calory * self.coolantmass * (
+        self.primaryTemp + self.secondaryTemp
+    )  # positive
+    dE_temp = temperature_energy_f - self.temperature_energy_i
+    self.temperature_energy_i = self.coreThCap * self.coremass * (
+        self.coreTemp
+    ) + self.calory * self.coolantmass * (
+        self.primaryTemp + self.secondaryTemp
+    )  # positive
+    #
+    refrigeration_energy = self.refrigeration  # negative
+    electr_energy = self.epwr  # negative
+
+    balance = nuclear_energy - dE_temp + refrigeration_energy + electr_energy
 
 
 def Reaction(self):

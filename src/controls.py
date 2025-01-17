@@ -2,32 +2,9 @@ import numpy as np
 import src.constant as constant
 
 
-def Increase_pwr(self):
-    self.ktarget += 0.01
-    self.autorod = False
-    self.auto_rod()
-    self.ktarget = np.clip(self.ktarget, 0.9, 1.1)
-
-
-def Decrease_pwr(self):
-    self.ktarget -= 0.01
-    self.autorod = False
-    self.auto_rod()
-    self.ktarget = np.clip(self.ktarget, 0.9, 1.1)
-
-
-def Increase_pwr_fine(self):
-    self.ktarget += 0.001
-    self.autorod = False
-    self.auto_rod()
-    # self.vect+=1
-    self.ktarget = np.clip(self.ktarget, 0.9, 1.1)
-
-
-def Decrease_pwr_fine(self):
-    self.ktarget -= 0.001
-    self.autorod = False
-    self.auto_rod()
+def Change_k(self, delta: float):
+    self.ktarget += delta
+    self.autorod = True
     self.ktarget = np.clip(self.ktarget, 0.9, 1.1)
 
 
