@@ -15,7 +15,6 @@ class phys_const:
 #### operative condition
 class plant_specs:
     def __init__(self):
-        self.reservoirMass = 1e8
         self.maxsteamfr = 100  # max steam flow rate kg/s
         self.coolantmass = 5e5  # kg
         self.coremass = 1e6  # core mass solid+water [kg]
@@ -29,6 +28,7 @@ class plant_specs:
 class initial_state:
     def __init__(self):
         # variables
+        self.autopwr = False
         self.seconds = 0.0  # clock [s]
         self.vect = 0.0  # control rod vector [%]
         self.privect = 1.0  # primary coolant vector [%]
@@ -39,7 +39,7 @@ class initial_state:
         self.coreTemp = 293.15  # kelvin
         self.epwr = 0.0  # electrical power output [MWe]
         self.steam_pwr = 0.0  # steam latent power  [MW]
-        self.usedenergy = 1.0
+        self.usedenergy = 0.0
         self.primaryTemp = 293.15  # kelvin
         self.primaryPress = 1.0  # bar
         self.secondaryPress = 1.0  # bar
@@ -52,7 +52,10 @@ class initial_state:
         self.steamfr = 0.0  # steam flow rate kg/s
         self.reservoirTemp = 293.15
         self.refrigeration = 0.0  # MW
-        self.energy = 0.0
+        self.el_energy = 0.0
         self.eta_el = 0.0
-        self.temperature_energy_i = 1.0
-        # self.autorod=False
+        self.temperature_energy_0 = self.coreThCap * self.coremass * (
+            self.coreTemp
+        ) + self.calory * self.coolantmass * (self.primaryTemp + self.secondaryTemp)
+        self.temperature_energy_i = self.temperature_energy_0
+        self.wasted_energy = 0.0

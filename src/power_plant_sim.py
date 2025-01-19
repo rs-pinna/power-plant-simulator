@@ -24,7 +24,6 @@ class reactor(object):
     def init_gui__(self):
         #### CANVAS
         self.root = Tk()
-        self.autorod = True
         self.imgpx = 5
         self.imgpy = 50
         self.root.title = "Reactor"
@@ -89,7 +88,7 @@ class reactor(object):
         # auto pilot rod
         button_autorod = Button(
             self.root,
-            text="Auto rod: %s" % self.autorod,
+            text="Auto pwr: %s" % self.autopwr,
             command=self.auto_rod,
             anchor=NW,
         )
@@ -299,8 +298,8 @@ class reactor(object):
             self.text_electpwr,
             fill="white",
             justify=CENTER,
-            text="Electrical power: %.0f MWe\nElectrical output: %.3f MWh\nEfficiency: %.3f %%\nAvg Efficiency: %.3f %%"
-            % (self.epwr, self.energy / 3600, self.d_eta_el, self.eta_el),
+            text="Electrical power: %.0f MWe\nElectrical output: %.0f MWh\nEfficiency: %.3f %%\nAvg Efficiency: %.3f %%"
+            % (self.epwr, self.el_energy / 3600, self.d_eta_el, self.eta_el),
         )
         self.gauge_pwr.set_value((self.pwr // 10) * 10)
         self.gauge_k.set_value(self.k + 0.002)
@@ -313,10 +312,10 @@ class reactor(object):
         )
 
     def auto_rod(self):
-        self.autorod = not self.autorod
+        self.autopwr = not self.autopwr
         button_autorod = Button(
             self.root,
-            text="Auto rod: %s" % self.autorod,
+            text="Auto pwr: %s" % self.autopwr,
             command=self.auto_rod,
             anchor=NW,
         )
@@ -329,6 +328,7 @@ class reactor(object):
     def update(self):
         self.seconds += self.dt
         Reaction(self)  # calculate the system status
+        Autopower(self)
         Autorod(self)  # automatic rod control update
         self.update_gui()
         self.canvas.after(int(self.dt * 100), self.update)

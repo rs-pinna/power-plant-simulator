@@ -4,7 +4,6 @@ import src.constant as constant
 
 def Change_k(self, delta: float):
     self.ktarget += delta
-    self.autorod = True
     self.ktarget = np.clip(self.ktarget, 0.9, 1.1)
 
 
@@ -14,17 +13,23 @@ def Control_pwr(self, b):
 
 
 def Autorod(self):
-    if self.k > self.ktarget and self.autorod:
-        Control_pwr(self, -0.1)
-    if self.k < self.ktarget and self.autorod:
-        Control_pwr(self, 0.1)
+    if self.k > self.ktarget:
+        Control_pwr(self, -0.05)
+    if self.k < self.ktarget:
+        Control_pwr(self, 0.05)
+
+
+def Autopower(self):
+    if self.autopwr:
+        error = 1 - self.pwr / self.maxpwr
+        self.ktarget = 1 + 0.01 * error
 
 
 def Scram_(self):
     print("SCRAM! SCRAM! SCRAM!")
     self.vect = 0
     self.ktarget = 0.90
-    self.autorod = False
+    self.autopwr = False
     self.prim_slider.set(self.maxprimarywfr)
     self.sec_slider.set(self.maxsecondarywfr)
 
