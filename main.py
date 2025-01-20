@@ -4,11 +4,15 @@ Program to simulate nuclear reactor with a GUI
 Roberto S. Pinna 2020
 """
 
+import sys
+
+sys.path.append("src")
+
 # %% import
-import src.power_plant_sim as pwr
+from src.power_plant_sim import Simulation
 
 # %% simulator
 if __name__ == "__main__":
-    reactor = pwr.reactor()
-    reactor.update()
-    reactor.root.mainloop()
+    simulation = Simulation()
+    simulation.update()
+    simulation.root.mainloop()

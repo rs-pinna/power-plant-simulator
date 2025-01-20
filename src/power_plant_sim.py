@@ -7,21 +7,54 @@ Roberto S. Pinna 2020
 from tkinter import Tk, Canvas, Button, Scale, PhotoImage, NW, CENTER
 import tk_tools
 import src.constant as constant
-from src.physics import *
+from src.physics import Plant
+import src.controls as controls
 
-# from src.controls import *
 
+class Simulation(object):
+    """
+    This class definition creates a GUI for a nuclear reactor simulation.
+    Here's a brief explanation of what each method does:
 
-class reactor(object):
+    - __init__: Initializes the class and sets up the GUI. It initializes various constants,
+    - sets up the GUI window, creates buttons, sliders, and gauges for the reactor's power,
+    reactivity, core temperature, and other parameters.
+    - init_gui__: Initializes the GUI. It sets up the window, canvas, clock, buttons,
+    sliders, gauges, and other elements of the GUI.
+    - update_gui: Updates the text and values of various GUI elements based on the current state of the reactor.
+    - auto_rod: Toggles the automatic power control on and off.
+    - update: Updates the state of the reactor and calls update_gui to update the GUI. It is called repeatedly using canvas.after to create a simulation loop.
+
+    The class also has various attributes that store the current state of the reactor,
+    such as power, reactivity, core temperature, and other parameters
+    """
+
     def __init__(self):
+        """
+        Initializes the class and sets up the GUI. It initializes various constants,
+        sets up the GUI window, creates buttons, sliders, and gauges for the reactor's power,
+        reactivity, core temperature, and other parameters.
+        """
         constant.phys_const.__init__(self)  # inizializzo la classe di costanti fisiche
         constant.plant_specs.__init__(self)  # inizializzo la classe plant specific
         constant.initial_state.__init__(self)  #### SIMULATION INITIALIZATION
+        self.Plant = Plant()
 
         #### GUI
         self.init_gui__()
 
     def init_gui__(self):
+        """
+        Initializes the graphical user interface (GUI) for the reactor simulation.
+
+        This method sets up the main window and canvas for the GUI, and adds various
+        interactive elements such as buttons, sliders, gauges, and a clock display.
+        It creates controls for adjusting the reactor power, reactivity, and core
+        temperature, as well as displays for monitoring these parameters. Additionally,
+        it includes functionality for resetting the simulation, initiating an emergency
+        shutdown (SCRAM), and toggling automatic power control. The GUI layout is
+        organized to provide a comprehensive overview of the reactor's state and controls.
+        """
         #### CANVAS
         self.root = Tk()
         self.imgpx = 5
@@ -45,7 +78,7 @@ class reactor(object):
         #### BUTTONS
         # increase rod pos button
         button_rodinc = Button(
-            self.root, text="Pwr +1%", command=lambda: Change_k(self, 0.01), anchor=NW
+            self.root, text="Pwr +1%", command=lambda: controls.Change_k(self, 0.01), anchor=NW
         )
         button_rodinc.configure(width=10, activebackground="blue")
         self.window1 = self.canvas.create_window(
@@ -54,7 +87,7 @@ class reactor(object):
 
         # decrease rod pos button
         button_roddec = Button(
-            self.root, text="Pwr -1%", command=lambda: Change_k(self, -0.01), anchor=NW
+            self.root, text="Pwr -1%", command=lambda: controls.Change_k(self, -0.01), anchor=NW
         )
         button_roddec.configure(width=10, background="red", activebackground="blue")
         self.window1 = self.canvas.create_window(
@@ -65,7 +98,7 @@ class reactor(object):
         button_rodincf = Button(
             self.root,
             text="Pwr +0.1%",
-            command=lambda: Change_k(self, 0.001),
+            command=lambda: controls.Change_k(self, 0.001),
             anchor=NW,
         )
         button_rodinc.configure(width=10, activebackground="blue")
@@ -77,7 +110,7 @@ class reactor(object):
         button_roddecf = Button(
             self.root,
             text="Pwr -0.1%",
-            command=lambda: Change_k(self, -0.001),
+            command=lambda: controls.Change_k(self, -0.001),
             anchor=NW,
         )
         button_roddec.configure(width=10, background="red", activebackground="blue")
@@ -99,7 +132,7 @@ class reactor(object):
 
         # scram button
         button_scram = Button(
-            self.root, text="SCRAM", command=lambda: Scram_(self), anchor=NW
+            self.root, text="SCRAM", command=lambda: controls.Scram_(self), anchor=NW
         )
         button_scram.configure(width=10, background="gray", activebackground="blue")
         self.window1 = self.canvas.create_window(
@@ -108,7 +141,7 @@ class reactor(object):
 
         # reset button
         button_quit = Button(
-            self.root, text="Reset", command=lambda: Reset_(self), anchor=NW
+            self.root, text="Reset", command=lambda: controls.Reset_(self), anchor=NW
         )
         button_quit.configure(width=10, background="gray", activebackground="blue")
         self.window1 = self.canvas.create_window(
@@ -234,6 +267,18 @@ class reactor(object):
         self.text_loop = self.canvas.create_text(210, 560, anchor="nw")
 
     def update_gui(self):
+        """
+        Updates the graphical user interface (GUI) by changing the values of various
+        canvas items to reflect the current state of the reactor.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+        """
         self.clock.set_value("00000%i" % self.seconds)
         self.canvas.itemconfig(
             self.text_owner,
@@ -312,6 +357,15 @@ class reactor(object):
         )
 
     def auto_rod(self):
+        """
+        Toggle automatic power control on and off.
+
+        When automatic power control is enabled, the reactor power will be
+        adjusted to maintain a constant power output. The power output is set
+        by the user using the slider labeled "Power setpoint".
+
+        :return: None
+        """
         self.autopwr = not self.autopwr
         button_autorod = Button(
             self.root,
@@ -326,9 +380,22 @@ class reactor(object):
 
     #### main iteration of the reactor
     def update(self):
+        """
+        Main iteration of the reactor.
+
+        This function is called every `dt` seconds of simulation time, and is
+        responsible for updating the state of the reactor.
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        -------
+        None
+        """
+
         self.seconds += self.dt
-        Reaction(self)  # calculate the system status
-        Autopower(self)
-        Autorod(self)  # automatic rod control update
+        self.Plant.Reaction(self)  # calculate the system status
         self.update_gui()
         self.canvas.after(int(self.dt * 100), self.update)

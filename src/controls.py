@@ -1,41 +1,40 @@
 import numpy as np
-import src.constant as constant
+import constant as constant
 
 
-def Change_k(self, delta: float):
-    self.ktarget += delta
-    self.ktarget = np.clip(self.ktarget, 0.9, 1.1)
+def Change_k(sim: object, delta: float):
+    sim.ktarget += delta
+    sim.ktarget = np.clip(sim.ktarget, 0.9, 1.1)
 
 
-def Control_pwr(self, b):
-    self.vect += b
-    self.vect = np.clip(self.vect, 0, 100)
+def Control_pwr(sim: object, b: float):
+    sim.vect += b
+    sim.vect = np.clip(sim.vect, 0, 100)
 
 
-def Autorod(self):
-    if self.k > self.ktarget:
-        Control_pwr(self, -0.05)
-    if self.k < self.ktarget:
-        Control_pwr(self, 0.05)
+def Autorod(sim: object):
+    if sim.k > sim.ktarget:
+        Control_pwr(sim, -0.05)
+    if sim.k < sim.ktarget:
+        Control_pwr(sim, 0.05)
 
 
-def Autopower(self):
-    if self.autopwr:
-        error = 1 - self.pwr / self.maxpwr
-        self.ktarget = 1 + 0.01 * error
+def Autopower(sim: object):
+    if sim.autopwr:
+        error = 1 - sim.pwr / sim.maxpwr
+        sim.ktarget = 1 + 0.01 * error
 
 
-def Scram_(self):
+def Scram_(sim: object):
     print("SCRAM! SCRAM! SCRAM!")
-    self.vect = 0
-    self.ktarget = 0.90
-    self.autopwr = False
-    self.prim_slider.set(self.maxprimarywfr)
-    self.sec_slider.set(self.maxsecondarywfr)
+    sim.vect = 0
+    sim.ktarget = 0.90
+    sim.autopwr = False
+    sim.prim_slider.set(sim.maxprimarywfr)
+    sim.sec_slider.set(sim.maxsecondarywfr)
 
 
-def Reset_(self):
+def Reset_(sim: object):
     print("RESET!")
-    self.canvas.move(self.rod1, 0, self.vect)
-    constant.initial_state.__init__(self)
-    self.update_data()
+    sim.canvas.move(sim.rod1, 0, sim.vect)
+    constant.initial_state.__init__(sim)
