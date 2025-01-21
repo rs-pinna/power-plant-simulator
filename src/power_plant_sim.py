@@ -78,18 +78,24 @@ class Simulation(object):
         #### BUTTONS
         # increase rod pos button
         button_rodinc = Button(
-            self.root, text="Pwr +1%", command=lambda: controls.Change_k(self, 0.01), anchor=NW
+            self.root,
+            text="Rods +1%",
+            command=lambda: controls.Change_k(self, 0.01),
+            anchor=NW,
         )
-        button_rodinc.configure(width=10, activebackground="blue")
+        # button_rodinc.configure(width=10, activebackground="blue")
         self.window1 = self.canvas.create_window(
             10, 640, anchor="nw", window=button_rodinc
         )
 
         # decrease rod pos button
         button_roddec = Button(
-            self.root, text="Pwr -1%", command=lambda: controls.Change_k(self, -0.01), anchor=NW
+            self.root,
+            text="Rods -1%",
+            command=lambda: controls.Change_k(self, -0.01),
+            anchor=NW,
         )
-        button_roddec.configure(width=10, background="red", activebackground="blue")
+        # button_roddec.configure(width=10, background="gray", activebackground="blue")
         self.window1 = self.canvas.create_window(
             10, 670, anchor="nw", window=button_roddec
         )
@@ -97,11 +103,11 @@ class Simulation(object):
         # increase rod pos button fine
         button_rodincf = Button(
             self.root,
-            text="Pwr +0.1%",
+            text="Rods +0.1%",
             command=lambda: controls.Change_k(self, 0.001),
             anchor=NW,
         )
-        button_rodinc.configure(width=10, activebackground="blue")
+        # button_rodinc.configure(width=10, activebackground="blue")
         self.window1 = self.canvas.create_window(
             110, 640, anchor="nw", window=button_rodincf
         )
@@ -109,11 +115,11 @@ class Simulation(object):
         # decrease rod pos button fine
         button_roddecf = Button(
             self.root,
-            text="Pwr -0.1%",
+            text="Rods -0.1%",
             command=lambda: controls.Change_k(self, -0.001),
             anchor=NW,
         )
-        button_roddec.configure(width=10, background="red", activebackground="blue")
+        # button_roddecf.configure(width=10, background="gray", activebackground="blue")
         self.window1 = self.canvas.create_window(
             110, 670, anchor="nw", window=button_roddecf
         )
@@ -121,11 +127,11 @@ class Simulation(object):
         # auto pilot rod
         button_autorod = Button(
             self.root,
-            text="Auto pwr: %s" % self.autopwr,
+            text="Auto: %s" % self.autopwr,
             command=self.auto_rod,
             anchor=NW,
         )
-        button_autorod.configure(width=10, background="gray", activebackground="blue")
+        # button_autorod.configure(width=10, background="gray", activebackground="blue")
         self.window1 = self.canvas.create_window(
             10, 700, anchor="nw", window=button_autorod
         )
@@ -134,7 +140,7 @@ class Simulation(object):
         button_scram = Button(
             self.root, text="SCRAM", command=lambda: controls.Scram_(self), anchor=NW
         )
-        button_scram.configure(width=10, background="gray", activebackground="blue")
+        # button_scram.configure(width=10, background="gray", activebackground="blue")
         self.window1 = self.canvas.create_window(
             10, 750, anchor="nw", window=button_scram
         )
@@ -143,7 +149,7 @@ class Simulation(object):
         button_quit = Button(
             self.root, text="Reset", command=lambda: controls.Reset_(self), anchor=NW
         )
-        button_quit.configure(width=10, background="gray", activebackground="blue")
+        # button_quit.configure(width=10, background="gray", activebackground="blue")
         self.window1 = self.canvas.create_window(
             110, 750, anchor="nw", window=button_quit
         )
@@ -202,7 +208,7 @@ class Simulation(object):
             bg="lightgrey",
         )
         self.window3 = self.canvas.create_window(
-            350, 680, anchor="nw", window=self.gauge_k
+            600, 560, anchor="nw", window=self.gauge_k
         )
 
         self.gauge_coreT = tk_tools.Gauge(
@@ -221,7 +227,64 @@ class Simulation(object):
             bg="lightgrey",
         )
         self.window3 = self.canvas.create_window(
-            600, 560, anchor="nw", window=self.gauge_coreT
+            350, 680, anchor="nw", window=self.gauge_coreT
+        )
+
+        self.gauge_priT = tk_tools.Gauge(
+            self.root,
+            min_value=0,
+            max_value=800,
+            width=240,
+            height=110,
+            label="Primary T",
+            unit=" C",
+            divisions=11,
+            yellow=60,
+            red=80,
+            yellow_low=0,
+            red_low=10,
+            bg="lightgrey",
+        )
+        self.window3 = self.canvas.create_window(
+            600, 680, anchor="nw", window=self.gauge_priT
+        )
+
+        self.gauge_secT = tk_tools.Gauge(
+            self.root,
+            min_value=0,
+            max_value=800,
+            width=240,
+            height=110,
+            label="Secondary T",
+            unit=" C",
+            divisions=11,
+            yellow=60,
+            red=80,
+            yellow_low=0,
+            red_low=10,
+            bg="lightgrey",
+        )
+        self.window3 = self.canvas.create_window(
+            850, 680, anchor="nw", window=self.gauge_secT
+        )
+
+        self.gauge_epwr = tk_tools.Gauge(
+            self.root,
+            min_value=0,
+            max_value=2000,
+            width=240,
+            height=110,
+            label="Output PWR",
+            unit=" MWe",
+            divisions=11,
+            yellow=60,
+            red=80,
+            yellow_low=0,
+            red_low=10,
+            bg="lightgrey",
+        )
+        self.window3 = self.canvas.create_window(
+            850, 560, anchor="nw", window=self.gauge_epwr
         )
 
         #### LEDS
@@ -349,6 +412,9 @@ class Simulation(object):
         self.gauge_pwr.set_value((self.pwr // 10) * 10)
         self.gauge_k.set_value(self.k + 0.002)
         self.gauge_coreT.set_value(self.coreTemp - 273.15)
+        self.gauge_priT.set_value(self.primaryTemp - 273.15)
+        self.gauge_secT.set_value(self.secondaryTemp - 273.15)
+        self.gauge_epwr.set_value(-self.epwr)
         self.canvas.itemconfig(
             self.text_loop,
             fill="black",
@@ -369,11 +435,11 @@ class Simulation(object):
         self.autopwr = not self.autopwr
         button_autorod = Button(
             self.root,
-            text="Auto pwr: %s" % self.autopwr,
+            text="Auto: %s" % self.autopwr,
             command=self.auto_rod,
             anchor=NW,
         )
-        button_autorod.configure(width=10, background="gray", activebackground="blue")
+        # button_autorod.configure(width=10, background="gray", activebackground="blue")
         self.window2 = self.canvas.create_window(
             10, 700, anchor="nw", window=button_autorod
         )
