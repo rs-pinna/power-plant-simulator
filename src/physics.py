@@ -4,12 +4,52 @@ import src.controls as controls
 
 
 class Plant:
+    """
+    Here is a succinct explanation of what each class method does:
+
+    - init: Initializes the Plant class, but does not perform any specific actions.
+    - CorePwr: Computes the core power and its related parameters, including neutron multiplication factor, burnup, and poisoning effect.
+    - PrimaryLoopPwr: Calculates the primary cooling loop power based on the difference between primary coolant temperature and core temperature.
+    - SecondaryLoopPwr: Calculates the secondary cooling loop power based on the difference between secondary coolant temperature and primary coolant temperature.
+    - SteamGenerator: Calculates the steam flow rate and exhaust temperature in the secondary loop.
+    - HeatWellPwr: Calculates the waste heat power (refrigeration) in the heat well.
+    - TurbineGeneratorPwr: Calculates the electric power output of the turbine-generator.
+    - temperature_update: Updates the temperatures of the reactor core, primary loop, and secondary loop.
+    - pressure_update: Updates the primary and secondary coolant pressures based on their temperatures.
+    - Safeguards: Checks the temperatures and pressures against physical limits and performs actions to prevent unphysical results, such as resetting the simulation or shutting down the reactor.
+    - Reaction: Updates the simulation state according to the laws of physics, calling other methods to update power output, temperatures, and pressures.
+
+    Note that this class appears to be part of a nuclear power plant simulation, and the methods are designed to model the behavior of various components of the plant.
+    """
+
     def __init__(self):
         None
 
-    def CorePwr(self, sim: object):
+    def CorePwr(self, sim: object) -> None:
         ############
         # CORE
+        """
+        Computes the core power and its related parameters.
+
+        Parameters
+        ----------
+        sim : object
+            The simulation object to be updated.
+
+        Returns
+        -------
+        None
+
+        Notes
+        -----
+        The core power is computed from the neutron multiplication factor k.
+        The neutron multiplication factor k is computed from the control rod
+        position, the thermal coefficient, the burnup and the poisoning effect.
+        The core power is then integrated using the exponential decay
+        differential equation. The used nuclear energy is also integrated.
+        The core power is clipped to be between 10 W and 10 times the maximum
+        power.
+        """
         sim.burnup = sim.usedenergy / sim.totenergy
         sim.poison = np.amax([0, sim.burnup * (0.1 - 0.1 * sim.pwr / sim.maxpwr)])
         sim.k = (
@@ -33,8 +73,25 @@ class Plant:
 
         #######
 
-    def PrimaryLoopPwr(self, sim: object):
+    def PrimaryLoopPwr(self, sim: object) -> None:
         # PRIMARY COOLING
+        """
+        Calculates the primary cooling loop power.
+
+        This function retrieves the primary cooling water flow rate from the
+        simulation's primary slider and calculates the primary loop cooling power
+        based on the difference between primary coolant temperature and core temperature.
+
+        Parameters
+        ----------
+        sim : object
+            The simulation object containing the current state and parameters.
+
+        Returns
+        -------
+        None
+        """
+
         sim.primarywfr = sim.prim_slider.get()  # primary cooling kg/s
 
         sim.primarycooling = (
@@ -44,12 +101,47 @@ class Plant:
     def SecondaryLoopPwr(self, sim: object):
         ############
         # SECONDARY COOLING
+        """
+        Calculates the secondary cooling loop power.
+
+        This function retrieves the secondary cooling water flow rate from the
+        simulation's secondary slider and calculates the secondary loop cooling power
+        based on the difference between secondary coolant temperature and primary coolant
+        temperature.
+
+        Parameters
+        ----------
+        sim : object
+            The simulation object containing the current state and parameters.
+
+        Returns
+        -------
+        None
+        """
         sim.secondarywfr = sim.sec_slider.get()  # secondary cooling kg/s
         sim.secondarycooling = (
             sim.secondarywfr * (sim.secondaryTemp - sim.primaryTemp) * sim.calory
         )  # secondary loop cooling power MW
 
-    def SteamGenerator(self, sim: object):
+    def SteamGenerator(self, sim: object) -> None:
+        """
+        Calculates the steam flow rate and exhaust temperature in the secondary loop.
+
+        This function uses the secondary cooling water flow rate and temperature
+        to determine the steam flow rate using a linear interpolation of predefined
+        steam generation coefficients. The exhaust temperature is set to the current
+        secondary temperature.
+
+        Parameters
+        ----------
+        sim : object
+            The simulation object containing the current state and parameters.
+
+        Returns
+        -------
+        None
+        """
+
         _t = [273.0, 373.0, 573.0, 673.0, 1200]  # secondary loop temperature
         _f = [0.0, 0.001, 0.5, 0.8, 1.0]  # steam generation coefficient
         sim.steamfr = sim.secondarywfr * np.interp(
@@ -60,17 +152,64 @@ class Plant:
     def HeatWellPwr(self, sim: object):
         ########
         # WASTE HEAT
+        """
+        Calculates the waste heat power (refrigeration) in the heat well.
+
+        The waste heat power is calculated as the product of the steam flow rate and the
+        vaporization heat of water. The result is stored in the simulation object as the
+        refrigeration power.
+
+        Parameters
+        ----------
+        sim : object
+            The simulation object containing the current state and parameters.
+
+        Returns
+        -------
+        None
+        """
         sim.refrigeration = -sim.steamfr * sim.vapheat
         sim.wasted_energy += sim.refrigeration * sim.dt
 
-    def TurbineGeneratorPwr(self, sim: object):
-        # Calcolo potenza elettrica (efficienza di conversione energia del vapore = 1)
+    def TurbineGeneratorPwr(self, sim: object) -> None:
+        """
+        Calculates the electric power output of the turbine-generator.
+
+        The electric power is calculated as the product of the steam flow rate and the
+        vaporization heat of water, multiplied by the temperature difference between
+        the exhaust temperature and the reservoir temperature. The result is stored in the
+        simulation object as the electric power.
+
+        Parameters
+        ----------
+        sim : object
+            The simulation object containing the current state and parameters.
+
+        Returns
+        -------
+        None
+        """
         sim.epwr = -sim.steamfr * (sim.exhaust_temp - sim.reservoirTemp) * sim.calory
         sim.el_energy += sim.epwr * sim.dt
         sim.d_eta_el = 100 * sim.epwr / (sim.epwr + sim.refrigeration + 1e-12)
         sim.eta_el = np.abs(100 * sim.el_energy / sim.usedenergy)
 
     def temperature_update(self, sim: object):
+        """
+        Updates the temperatures of the reactor core, primary loop, and secondary loop.
+
+        The temperatures are updated by numerically integrating the heat transfer rates
+        calculated in the other methods.
+
+        Parameters
+        ----------
+        sim : object
+            The simulation object containing the current state and parameters.
+
+        Returns
+        -------
+        None
+        """
         sim.coreTemp += (sim.pwr * sim.dt + sim.primarycooling * sim.dt) / (
             sim.coreThCap * sim.coremass
         )
@@ -82,11 +221,45 @@ class Plant:
         ) / (sim.calory * sim.coolantmass)
 
     def pressure_update(self, sim: object):
+        """
+        Updates the primary and secondary coolant pressures based on their temperatures.
+
+        The pressure is calculated as the exponential of the temperature divided by the
+        reference temperature (T0). The result is clipped to a maximum value of 1e6 Pa.
+
+        Parameters
+        ----------
+        sim : object
+            The simulation object containing the current state and parameters.
+
+        Returns
+        -------
+        None
+        """
         sim.primaryPress = np.amin([1e6, np.exp((sim.primaryTemp / sim.T0))])
         sim.secondaryPress = np.amin([1e6, np.exp((sim.secondaryTemp / sim.T0))])
 
-    def Safeguards(self, sim: object):
+    def Safeguards(self, sim: object) -> None:
         ##### SAFEGUARDS
+        """
+        Safeguards to prevent the simulation from producing unphysical results.
+
+        Checks the temperatures and pressures against a set of physical limits.
+        If any of these limits are exceeded, the simulation is reset or the
+        reactor is shut down (SCRAM).
+
+        Also checks the conservation of energy at each time step. If the
+        energy balance is not respected, the simulation is reset.
+
+        Parameters
+        ----------
+        sim : object
+            The simulation object containing the current state and parameters.
+
+        Returns
+        -------
+        None
+        """
         sim.coreTemp = np.clip(sim.coreTemp, 0, sim.coremeltingpoint)
         ## RESET
         if sim.coreTemp >= sim.coremeltingpoint:
@@ -132,7 +305,24 @@ class Plant:
         if (np.abs(balance) > 1e-6) or (np.abs(total_balance) > 1e-6):
             raise ValueError("Energy conservation law violated. Simulation is reset.")
 
-    def Reaction(self, sim: object):
+    def Reaction(self, sim: object) -> None:
+        """
+        Updates the simulation state according to the laws of physics.
+
+        This function should be called at each time step of the simulation.
+        It updates the power output of the core, primary and secondary loops,
+        steam generator, heat well, turbine generator, and temperatures and
+        pressures of all components.
+
+        Parameters
+        ----------
+        sim : object
+            The simulation object containing the current state and parameters.
+
+        Returns
+        -------
+        None
+        """
         self.CorePwr(sim)
         self.PrimaryLoopPwr(sim)
         self.SecondaryLoopPwr(sim)
