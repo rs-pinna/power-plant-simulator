@@ -1,6 +1,6 @@
 # Nuclear Power Plant Simulator
 
-![Graphical user interface](img/interface.png)
+![Graphical user interface](./img/interface.png)
 
 This program simulates the operation of a nuclear power plant with a graphical user interface (GUI). It is designed to provide a realistic and interactive experience for users to learn about and experiment with nuclear power plant operations.
 
