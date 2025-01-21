@@ -27,7 +27,7 @@ def Autopower(sim: object):
 
 def Autoprimary(sim: object):
     if sim.autopwr:
-        error = sim.coreTemp - (600 + 273) * (sim.maxpwr / sim.pwr)
+        error = sim.coreTemp - (600 + 273)
         sim.primarywfr += 0.1 * error
         sim.primarywfr = np.clip(sim.primarywfr, 100, sim.maxprimarywfr)
         sim.prim_slider.set(sim.primarywfr)
@@ -35,7 +35,7 @@ def Autoprimary(sim: object):
 
 def Autosecondary(sim: object):
     if sim.autopwr and sim.primarywfr > 0.9 * sim.maxprimarywfr:
-        error = sim.coreTemp - (700 + 273) * (sim.maxpwr / sim.pwr)
+        error = sim.coreTemp - (700 + 273)
         sim.secondarywfr += 0.1 * error
         sim.secondarywfr = np.clip(sim.secondarywfr, 100, sim.maxsecondarywfr)
         sim.sec_slider.set(sim.secondarywfr)
