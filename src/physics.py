@@ -18,15 +18,18 @@ class Plant:
             * (1 - 0.5 * sim.burnup)  # burnup effect
             * (1 - sim.poison)  # poisoning effect
         )
-        sim.pwr = sim.pwr * np.exp(0.98 * (sim.k - 1))  # core power MW
         sim.k = np.clip(sim.k, 0.5, 1.5)
+        #
+        sim.pwr += (
+            (sim.k - 1) * (sim.pwr) * sim.dt
+        )  # integration exponential decay differential equation
         sim.pwr = np.clip(
             sim.pwr,
             10 + (0.05 * sim.maxpwr * sim.burnup),
             10 * sim.maxpwr,
         )
 
-        sim.usedenergy += sim.pwr * sim.dt
+        sim.usedenergy += sim.pwr * sim.dt  # integration of the used nuclear energy
 
         #######
 
@@ -141,3 +144,5 @@ class Plant:
         self.Safeguards(sim)
         controls.Autopower(sim)  # automatic power control to maxpwr
         controls.Autorod(sim)  # automatic rod control update
+        controls.Autoprimary(sim)
+        controls.Autosecondary(sim)
