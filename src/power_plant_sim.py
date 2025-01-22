@@ -9,7 +9,7 @@ import tk_tools
 import src.constant as constant
 from src.physics import Plant
 import src.controls as controls
-
+import csv
 
 class Simulation(object):
     """
@@ -39,6 +39,7 @@ class Simulation(object):
         constant.plant_specs.__init__(self)  # inizializzo la classe plant specific
         constant.initial_state.__init__(self)  #### SIMULATION INITIALIZATION
         self.Plant = Plant()
+        self.initialize_csv()
 
         #### GUI
         self.init_gui__()
