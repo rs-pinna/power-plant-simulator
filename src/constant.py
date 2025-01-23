@@ -1,21 +1,22 @@
 # -*- coding: utf-8 -*-
+import sys
+
+sys.path.append("src")
 
 
 #### universal constant
-class phys_const:
+class PhysConst:
     def __init__(self):
         self.T0 = 273.15  # Kelvin
         self.calory = 4.186e-3  # Water thermal capacity [MJ/kg/K]
-        self.steamMinT = 453.15  # min temp to produce steam (180C) [K]
         self.vapheat = 2.272  # water vaporization heat [MJ/kg]
         self.coreThCap = 0.502e-3  # core thermal capacity [MJ/kg/K]
         self.coremeltingpoint = 2500  # core melting point [K]
 
 
 #### operative condition
-class plant_specs:
+class PlantSpecs:
     def __init__(self):
-        self.maxsteamfr = 100  # max steam flow rate kg/s
         self.coolantmass = 5e5  # kg
         self.coremass = 1e6  # core mass solid+water [kg]
         self.maxpwr = 4000  # MWt
@@ -23,14 +24,16 @@ class plant_specs:
         self.maxprimarywfr = 10e3  # max water flow rate, kg/s
         self.maxsecondarywfr = 10e3  # max water flow rate, kg/s
         self.dt = 0.01  # granularity in seconds
-        self.reservoirTemp = 293.15
+        self.reservoirTemp = 293.15  # reservoir temperature, K (constant)
 
 
-class initial_state:
+class InitialState:
     def __init__(self):
+        plant_specs = PlantSpecs()
+        phys_const = PhysConst()
         # variables
-        self.autopwr = False
         self.seconds = 0.0  # clock [s]
+        self.autopwr = True
         self.vect = 0.0  # control rod vector [%]
         self.privect = 1.0  # primary coolant vector [%]
         self.secvect = 1.0  # secondary coolant vector [%]
@@ -55,7 +58,9 @@ class initial_state:
         self.el_energy = 0.0
         self.eta_el = 0.0
         self.wasted_energy = 0.0
-        self.temperature_energy_0 = self.coreThCap * self.coremass * (
+        self.temperature_energy_0 = phys_const.coreThCap * plant_specs.coremass * (
             self.coreTemp
-        ) + self.calory * self.coolantmass * (self.primaryTemp + self.secondaryTemp)
+        ) + phys_const.calory * plant_specs.coolantmass * (
+            self.primaryTemp + self.secondaryTemp
+        )  # initial coolant energy [MJ] (constant)
         self.temperature_energy_i = self.temperature_energy_0

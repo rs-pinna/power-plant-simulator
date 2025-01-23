@@ -1,5 +1,10 @@
 import numpy as np
-import constant as constant
+from src.constant import PhysConst
+from src.constant import PlantSpecs
+from src.constant import InitialState
+
+phys_const = PhysConst()
+plant_specs = PlantSpecs()
 
 
 def Change_k(sim: object, delta: float) -> None:
@@ -73,7 +78,7 @@ def Autopower(sim: object) -> None:
         None
     """
     if sim.autopwr:
-        error = 1 - sim.pwr / sim.maxpwr
+        error = 1 - sim.pwr / plant_specs.maxpwr
         sim.ktarget = 1 + 0.05 * error
 
 
@@ -97,9 +102,9 @@ def Autoprimary(sim: object) -> None:
         None
     """
     if sim.autopwr:
-        error = sim.coreTemp - (700 + 273)
+        error = sim.coreTemp - (700 + phys_const.T0)
         sim.primarywfr += 0.1 * error
-        sim.primarywfr = np.clip(sim.primarywfr, 1000, sim.maxprimarywfr)
+        sim.primarywfr = np.clip(sim.primarywfr, 1000, plant_specs.maxprimarywfr)
         sim.prim_slider.set(sim.primarywfr)
 
 
@@ -124,9 +129,9 @@ def Autosecondary(sim: object) -> None:
         None
     """
     if sim.autopwr:
-        error = sim.primaryTemp - (600 + 273)
+        error = sim.primaryTemp - (600 + phys_const.T0)
         sim.secondarywfr += 0.01 * error
-        sim.secondarywfr = np.clip(sim.secondarywfr, 1000, sim.maxsecondarywfr)
+        sim.secondarywfr = np.clip(sim.secondarywfr, 1000, plant_specs.maxsecondarywfr)
         sim.sec_slider.set(sim.secondarywfr)
 
 
@@ -152,8 +157,8 @@ def Scram_(sim: object) -> None:
     sim.vect = 0
     sim.ktarget = 0.90
     sim.autopwr = False
-    sim.prim_slider.set(sim.maxprimarywfr)
-    sim.sec_slider.set(sim.maxsecondarywfr)
+    sim.prim_slider.set(plant_specs.maxprimarywfr)
+    sim.sec_slider.set(plant_specs.maxsecondarywfr)
 
 
 def Reset_(sim: object) -> None:
@@ -174,6 +179,6 @@ def Reset_(sim: object) -> None:
 
     print("RESET!")
     sim.canvas.move(sim.rod1, 0, sim.vect)
-    constant.initial_state.__init__(sim)
+    InitialState.__init__(sim)
     sim.prim_slider.set(sim.primarywfr)
     sim.sec_slider.set(sim.secondarywfr)

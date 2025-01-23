@@ -6,12 +6,17 @@ Roberto S. Pinna 2020
 
 from tkinter import Tk, Canvas, Button, Scale, PhotoImage, NW, CENTER
 import tk_tools
-import src.constant as constant
+from src.constant import PhysConst
+from src.constant import PlantSpecs
+from src.constant import InitialState
 from src.physics import Plant
 import src.controls as controls
 import csv
 import os
 from datetime import datetime
+
+phys_const = PhysConst()
+plant_specs = PlantSpecs()
 
 
 class Simulation(object):
@@ -38,9 +43,7 @@ class Simulation(object):
         sets up the GUI window, creates buttons, sliders, and gauges for the reactor's power,
         reactivity, core temperature, and other parameters.
         """
-        constant.phys_const.__init__(self)  # inizializzo la classe di costanti fisiche
-        constant.plant_specs.__init__(self)  # inizializzo la classe plant specific
-        constant.initial_state.__init__(self)  #### SIMULATION INITIALIZATION
+        InitialState.__init__(self)  #### SIMULATION INITIALIZATION
         self.Plant = Plant()
         self.datalog = []
         self.csv_filename = self.initialize_csv()
@@ -54,13 +57,14 @@ class Simulation(object):
         os.makedirs(os.path.dirname(filename), exist_ok=True)
 
         # Get all numerical attribute names
-        headers = [
-            key for key, value in vars(self).items() if isinstance(value, (int, float))
-        ]
+        #headers = [
+        #    key for key, value in vars(self).items() if isinstance(value, (int, float))
+        #]
+        self.main_variables = vars(InitialState()).keys()
 
         with open(filename, mode="w", newline="") as file:
             writer = csv.writer(file)
-            writer.writerow(headers)
+            writer.writerow(self.main_variables)
         return filename
 
     def init_gui__(self):
@@ -176,14 +180,14 @@ class Simulation(object):
 
         ##### SLIDERS
         # Primary slider
-        self.prim_slider = Scale(self.root, from_=self.maxprimarywfr, to=0)
+        self.prim_slider = Scale(self.root, from_=plant_specs.maxprimarywfr, to=0)
         self.prim_slider.set(0)
         self.window2 = self.canvas.create_window(
             210, 600, anchor="nw", window=self.prim_slider
         )
 
         # Primary slider
-        self.sec_slider = Scale(self.root, from_=self.maxsecondarywfr, to=0)
+        self.sec_slider = Scale(self.root, from_=plant_specs.maxsecondarywfr, to=0)
         self.sec_slider.set(0)
         self.window2 = self.canvas.create_window(
             270, 600, anchor="nw", window=self.sec_slider
@@ -196,7 +200,7 @@ class Simulation(object):
         self.gauge_pwr = tk_tools.Gauge(
             self.root,
             min_value=0.0,
-            max_value=self.maxpwr * 1.5,
+            max_value=plant_specs.maxpwr * 1.5,
             width=240,
             height=110,
             label="Reactor PWR",
@@ -379,7 +383,7 @@ class Simulation(object):
                 (self.pwr // 10) * 10,
                 self.k,
                 self.ktarget,
-                100 * self.usedenergy / self.totenergy,
+                100 * self.usedenergy / plant_specs.totenergy,
             ),
         )
         self.canvas.itemconfig(
@@ -387,7 +391,7 @@ class Simulation(object):
             fill="white",
             justify=CENTER,
             text="Primary cooling\n%i kg/s\n%.0f MWt\n%.f C"
-            % (self.primarywfr, self.primarycooling, self.primaryTemp - 273.15),
+            % (self.primarywfr, self.primarycooling, self.primaryTemp - phys_const.T0),
         )
         self.canvas.itemconfig(
             self.text_pripress,
@@ -400,13 +404,17 @@ class Simulation(object):
             fill="white",
             justify=CENTER,
             text="Secondary cooling\n%i kg/s\n%.0f MWt\n%.0f C"
-            % (self.secondarywfr, self.secondarycooling, self.secondaryTemp - 273.15),
+            % (
+                self.secondarywfr,
+                self.secondarycooling,
+                self.secondaryTemp - phys_const.T0,
+            ),
         )
         self.canvas.itemconfig(
             self.text_coreTemp,
             fill="white",
             justify=CENTER,
-            text="%.0f C" % (self.coreTemp - 273.15),
+            text="%.0f C" % (self.coreTemp - phys_const.T0),
         )
         self.canvas.itemconfig(
             self.text_steamfr,
@@ -420,7 +428,7 @@ class Simulation(object):
             fill="white",
             justify=CENTER,
             text="Cooling tower\n%.0f MWt\n%.1f C"
-            % (self.refrigeration, self.reservoirTemp - 273.15),
+            % (self.refrigeration, plant_specs.reservoirTemp - phys_const.T0),
         )
         self.canvas.itemconfig(
             self.text_electpwr,
@@ -431,9 +439,9 @@ class Simulation(object):
         )
         self.gauge_pwr.set_value((self.pwr // 10) * 10)
         self.gauge_k.set_value(self.k + 0.002)
-        self.gauge_coreT.set_value(self.coreTemp - 273.15)
-        self.gauge_priT.set_value(self.primaryTemp - 273.15)
-        self.gauge_secT.set_value(self.secondaryTemp - 273.15)
+        self.gauge_coreT.set_value(self.coreTemp - phys_const.T0)
+        self.gauge_priT.set_value(self.primaryTemp - phys_const.T0)
+        self.gauge_secT.set_value(self.secondaryTemp - phys_const.T0)
         self.gauge_epwr.set_value(-self.epwr)
         self.canvas.itemconfig(
             self.text_loop,
@@ -481,21 +489,18 @@ class Simulation(object):
         None
         """
 
-        self.seconds += self.dt
+        self.seconds += plant_specs.dt
         self.Plant.Reaction(self)  # calculate the system status
         # Update GUI and log data less frequently to speed up the simulation
         if round(self.seconds, 3) % 1 == 0:
             self.update_gui()
 
-            # Get all numerical attribute values
-            values = [
-                value
-                for key, value in vars(self).items()
-                if isinstance(value, (int, float))
-            ]
-            # Format values in scientific notation with 3 decimals
-            formatted_data = [f"{value:.3e}" for value in values]
-            self.datalog.append(formatted_data)
+        # Get all numerical attribute values
+        
+        values = [vars(self)[key] for key in self.main_variables]
+        # Format values in scientific notation with 3 decimals
+        formatted_data = [f"{value:.3e}" for value in values]
+        self.datalog.append(formatted_data)
 
         # Call the update function again after x milliseconds
         self.canvas.after(1, self.update)

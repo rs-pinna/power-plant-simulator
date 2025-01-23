@@ -1,6 +1,11 @@
 # -*- coding: utf-8 -*-
 import numpy as np
 import src.controls as controls
+from src.constant import PhysConst
+from src.constant import PlantSpecs
+
+phys_const = PhysConst()
+plant_specs = PlantSpecs()
 
 
 class Plant:
@@ -50,8 +55,10 @@ class Plant:
         The core power is clipped to be between 10 W and 10 times the maximum
         power.
         """
-        sim.burnup = sim.usedenergy / sim.totenergy
-        sim.poison = np.amax([0, sim.burnup * (0.1 - 0.1 * sim.pwr / sim.maxpwr)])
+        sim.burnup = sim.usedenergy / plant_specs.totenergy
+        sim.poison = np.amax(
+            [0, sim.burnup * (0.1 - 0.1 * sim.pwr / plant_specs.maxpwr)]
+        )
         sim.k = (
             (0.96 + sim.vect / 100.0)  # control rod effect
             * (1.05 - 0.05 * sim.coreTemp / 900.0)  # thermal coeff effect
@@ -61,15 +68,17 @@ class Plant:
         sim.k = np.clip(sim.k, 0.5, 1.5)
         #
         sim.pwr += (
-            (sim.k - 1) * (sim.pwr) * sim.dt
+            (sim.k - 1) * (sim.pwr) * plant_specs.dt
         )  # integration exponential decay differential equation
         sim.pwr = np.clip(
             sim.pwr,
-            10 + (0.05 * sim.maxpwr * sim.burnup),
-            10 * sim.maxpwr,
+            10 + (0.05 * plant_specs.maxpwr * sim.burnup),
+            10 * plant_specs.maxpwr,
         )
 
-        sim.usedenergy += sim.pwr * sim.dt  # integration of the used nuclear energy
+        sim.usedenergy += (
+            sim.pwr * plant_specs.dt
+        )  # integration of the used nuclear energy
 
         #######
 
@@ -95,7 +104,7 @@ class Plant:
         sim.primarywfr = sim.prim_slider.get()  # primary cooling kg/s
 
         sim.primarycooling = (
-            sim.calory * sim.primarywfr * (sim.primaryTemp - sim.coreTemp)
+            phys_const.calory * sim.primarywfr * (sim.primaryTemp - sim.coreTemp)
         )  # primary loop cooling power MW
 
     def SecondaryLoopPwr(self, sim: object):
@@ -120,7 +129,7 @@ class Plant:
         """
         sim.secondarywfr = sim.sec_slider.get()  # secondary cooling kg/s
         sim.secondarycooling = (
-            sim.secondarywfr * (sim.secondaryTemp - sim.primaryTemp) * sim.calory
+            sim.secondarywfr * (sim.secondaryTemp - sim.primaryTemp) * phys_const.calory
         )  # secondary loop cooling power MW
 
     def SteamGenerator(self, sim: object) -> None:
@@ -168,8 +177,8 @@ class Plant:
         -------
         None
         """
-        sim.refrigeration = -sim.steamfr * sim.vapheat
-        sim.wasted_energy += sim.refrigeration * sim.dt
+        sim.refrigeration = -sim.steamfr * phys_const.vapheat
+        sim.wasted_energy += sim.refrigeration * plant_specs.dt
 
     def TurbineGeneratorPwr(self, sim: object) -> None:
         """
@@ -189,8 +198,12 @@ class Plant:
         -------
         None
         """
-        sim.epwr = -sim.steamfr * (sim.exhaust_temp - sim.reservoirTemp) * sim.calory
-        sim.el_energy += sim.epwr * sim.dt
+        sim.epwr = (
+            -sim.steamfr
+            * (sim.exhaust_temp - plant_specs.reservoirTemp)
+            * phys_const.calory
+        )
+        sim.el_energy += sim.epwr * plant_specs.dt
         sim.d_eta_el = 100 * sim.epwr / (sim.epwr + sim.refrigeration + 1e-12)
         sim.eta_el = np.abs(100 * sim.el_energy / sim.usedenergy)
 
@@ -210,15 +223,15 @@ class Plant:
         -------
         None
         """
-        sim.coreTemp += (sim.pwr * sim.dt + sim.primarycooling * sim.dt) / (
-            sim.coreThCap * sim.coremass
-        )
+        sim.coreTemp += (
+            sim.pwr * plant_specs.dt + sim.primarycooling * plant_specs.dt
+        ) / (phys_const.coreThCap * plant_specs.coremass)
         sim.primaryTemp += (
-            -sim.primarycooling * sim.dt + sim.secondarycooling * sim.dt
-        ) / (sim.calory * sim.coolantmass)
+            -sim.primarycooling * plant_specs.dt + sim.secondarycooling * plant_specs.dt
+        ) / (phys_const.calory * plant_specs.coolantmass)
         sim.secondaryTemp += (
-            (-sim.secondarycooling + sim.epwr + sim.refrigeration) * sim.dt
-        ) / (sim.calory * sim.coolantmass)
+            (-sim.secondarycooling + sim.epwr + sim.refrigeration) * plant_specs.dt
+        ) / (phys_const.calory * plant_specs.coolantmass)
 
     def pressure_update(self, sim: object):
         """
@@ -236,8 +249,8 @@ class Plant:
         -------
         None
         """
-        sim.primaryPress = np.amin([1e6, np.exp((sim.primaryTemp / sim.T0))])
-        sim.secondaryPress = np.amin([1e6, np.exp((sim.secondaryTemp / sim.T0))])
+        sim.primaryPress = np.amin([1e6, np.exp((sim.primaryTemp / phys_const.T0))])
+        sim.secondaryPress = np.amin([1e6, np.exp((sim.secondaryTemp / phys_const.T0))])
 
     def Safeguards(self, sim: object) -> None:
         ##### SAFEGUARDS
@@ -260,34 +273,34 @@ class Plant:
         -------
         None
         """
-        sim.coreTemp = np.clip(sim.coreTemp, 0, sim.coremeltingpoint)
+        sim.coreTemp = np.clip(sim.coreTemp, 0, phys_const.coremeltingpoint)
         ## RESET
-        if sim.coreTemp >= sim.coremeltingpoint:
+        if sim.coreTemp >= phys_const.coremeltingpoint:
             print("Core damaged: Melting. Simulation is reset.")
             controls.Reset_(sim)
 
         ## SCRAM
         if (
-            sim.primaryTemp > 0.5 * sim.coremeltingpoint
-            or sim.coreTemp > 0.5 * sim.coremeltingpoint
+            sim.primaryTemp > 0.5 * phys_const.coremeltingpoint
+            or sim.coreTemp > 0.5 * phys_const.coremeltingpoint
         ):
             controls.Scram_(sim)
 
         ## CONSERVATION LAW
-        nuclear_energy = sim.pwr * sim.dt  # source, positive
+        nuclear_energy = sim.pwr * plant_specs.dt  # source, positive
         #
 
-        temperature_energy_f = sim.coreThCap * sim.coremass * (
+        temperature_energy_f = phys_const.coreThCap * plant_specs.coremass * (
             sim.coreTemp
-        ) + sim.calory * sim.coolantmass * (
+        ) + phys_const.calory * plant_specs.coolantmass * (
             sim.primaryTemp + sim.secondaryTemp
         )  # positive
         dE_temp = temperature_energy_f - sim.temperature_energy_i
         sim.temperature_energy_i = temperature_energy_f  # positive
         #
 
-        refrigeration_energy = sim.refrigeration * sim.dt  # negative
-        electr_energy = sim.epwr * sim.dt  # negative
+        refrigeration_energy = sim.refrigeration * plant_specs.dt  # negative
+        electr_energy = sim.epwr * plant_specs.dt  # negative
 
         # spot balance should be null
         balance = nuclear_energy + refrigeration_energy + electr_energy - dE_temp
