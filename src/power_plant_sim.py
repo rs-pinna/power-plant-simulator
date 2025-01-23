@@ -10,6 +10,9 @@ import src.constant as constant
 from src.physics import Plant
 import src.controls as controls
 import csv
+import os
+from datetime import datetime
+
 
 class Simulation(object):
     """
@@ -39,10 +42,26 @@ class Simulation(object):
         constant.plant_specs.__init__(self)  # inizializzo la classe plant specific
         constant.initial_state.__init__(self)  #### SIMULATION INITIALIZATION
         self.Plant = Plant()
-        self.initialize_csv()
+        self.datalog = []
+        self.csv_filename = self.initialize_csv()
 
         #### GUI
         self.init_gui__()
+
+    def initialize_csv(self):
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"log/simulation_data_{timestamp}.csv"
+        os.makedirs(os.path.dirname(filename), exist_ok=True)
+
+        # Get all numerical attribute names
+        headers = [
+            key for key, value in vars(self).items() if isinstance(value, (int, float))
+        ]
+
+        with open(filename, mode="w", newline="") as file:
+            writer = csv.writer(file)
+            writer.writerow(headers)
+        return filename
 
     def init_gui__(self):
         """
@@ -464,5 +483,24 @@ class Simulation(object):
 
         self.seconds += self.dt
         self.Plant.Reaction(self)  # calculate the system status
-        self.update_gui()
-        self.canvas.after(int(self.dt * 100), self.update)
+        # Update GUI and log data less frequently to speed up the simulation
+        if round(self.seconds, 3) % 1 == 0:
+            self.update_gui()
+
+            # Get all numerical attribute values
+            values = [
+                value
+                for key, value in vars(self).items()
+                if isinstance(value, (int, float))
+            ]
+            # Format values in scientific notation with 3 decimals
+            formatted_data = [f"{value:.3e}" for value in values]
+            self.datalog.append(formatted_data)
+
+        # Call the update function again after x milliseconds
+        self.canvas.after(1, self.update)
+
+    def save_data(self):
+        with open(self.csv_filename, mode="a", newline="") as file:
+            writer = csv.writer(file)
+            writer.writerows(self.datalog)

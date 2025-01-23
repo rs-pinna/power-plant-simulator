@@ -22,7 +22,8 @@ class plant_specs:
         self.totenergy = 4000 * 3600 * 0.5  # total fuel energy MWh
         self.maxprimarywfr = 10e3  # max water flow rate, kg/s
         self.maxsecondarywfr = 10e3  # max water flow rate, kg/s
-        self.dt = 0.1  # granularity in seconds
+        self.dt = 0.01  # granularity in seconds
+        self.reservoirTemp = 293.15
 
 
 class initial_state:
@@ -50,12 +51,11 @@ class initial_state:
         self.secondarywfr = 100.0  # max water flow rate, kg/s
         self.secondarycooling = 0.0  # MW
         self.steamfr = 0.0  # steam flow rate kg/s
-        self.reservoirTemp = 293.15
         self.refrigeration = 0.0  # MW
         self.el_energy = 0.0
         self.eta_el = 0.0
+        self.wasted_energy = 0.0
         self.temperature_energy_0 = self.coreThCap * self.coremass * (
             self.coreTemp
         ) + self.calory * self.coolantmass * (self.primaryTemp + self.secondaryTemp)
         self.temperature_energy_i = self.temperature_energy_0
-        self.wasted_energy = 0.0

@@ -97,9 +97,9 @@ def Autoprimary(sim: object) -> None:
         None
     """
     if sim.autopwr:
-        error = sim.coreTemp - (600 + 273)
+        error = sim.coreTemp - (700 + 273)
         sim.primarywfr += 0.1 * error
-        sim.primarywfr = np.clip(sim.primarywfr, 100, sim.maxprimarywfr)
+        sim.primarywfr = np.clip(sim.primarywfr, 1000, sim.maxprimarywfr)
         sim.prim_slider.set(sim.primarywfr)
 
 
@@ -111,7 +111,7 @@ def Autosecondary(sim: object) -> None:
     90% of the maximum, this function adjusts the secondary cooling flow rate to
     maintain the target core temperature.
 
-    If the current core temperature is lower than the target, the secondary cooling
+    If the current primary temperature is lower than the target, the secondary cooling
     flow rate is decreased by 0.1 * error to reduce the cooling. If the current core
     temperature is higher than the target, the secondary cooling flow rate is increased
     by 0.1 * error to increase the cooling.
@@ -123,10 +123,10 @@ def Autosecondary(sim: object) -> None:
     Returns:
         None
     """
-    if sim.autopwr and sim.primarywfr > 0.9 * sim.maxprimarywfr:
-        error = sim.coreTemp - (700 + 273)
-        sim.secondarywfr += 0.1 * error
-        sim.secondarywfr = np.clip(sim.secondarywfr, 100, sim.maxsecondarywfr)
+    if sim.autopwr:
+        error = sim.primaryTemp - (600 + 273)
+        sim.secondarywfr += 0.01 * error
+        sim.secondarywfr = np.clip(sim.secondarywfr, 1000, sim.maxsecondarywfr)
         sim.sec_slider.set(sim.secondarywfr)
 
 
